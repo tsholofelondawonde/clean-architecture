@@ -26,6 +26,16 @@ jobs:
       - name: Build
         run: dotnet build clean-architecture.slnx --configuration Release --no-restore
 
+      # The README's first step after cloning: a new migration must be addable
+      # and the solution must still build with it.
+      - name: Install dotnet-ef
+        run: dotnet tool install --global dotnet-ef --version '11.*'
+
+      - name: Add a migration and rebuild
+        run: |
+          dotnet ef migrations add InitialCreate --project clean-architecture.infrastructure --startup-project clean-architecture.WebApi
+          dotnet build clean-architecture.slnx --configuration Release
+
       # Uncomment when test projects are added under /tests/
       # - name: Test
       #   run: dotnet test clean-architecture.slnx --configuration Release --no-build --verbosity normal
