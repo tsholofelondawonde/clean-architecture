@@ -26,13 +26,15 @@ the CLI copies and tokenises the files in this repository — substituting proje
 
 | Layer | Technology |
 | --- | --- |
-| Runtime | .NET 10 |
+| Runtime | .NET 11 |
 | Web Framework | ASP.NET Core (Minimal APIs) |
-| ORM | Entity Framework Core 10 |
+| ORM | Entity Framework Core 11 |
 | Databases | SQL Server, PostgreSQL |
 | Validation | FluentValidation 12 |
 | Observability | OpenTelemetry (logs, traces, metrics via OTLP) |
-| Orchestration | .NET Aspire 13.2.4 |
+| Orchestration | .NET Aspire 13.6.5 |
+| Resilience | Polly (retry, timeout) |
+| Caching | HybridCache (in-process, opt-in via `ICachedQuery`) |
 | DI Extensions | Scrutor |
 | API Docs | Scalar (OpenAPI) |
 | Testing | xUnit, Moq, FluentAssertions, Bogus |
@@ -55,7 +57,7 @@ SharedKernel
 | --- | --- |
 | **SharedKernel** | Base types: `Entity`, `ValueObject`, `Result<T>`, `Error`, domain event interfaces |
 | **Domain** | Aggregates, value objects, domain events, and domain errors — zero framework dependencies |
-| **Application** | Use cases as CQRS command/query handlers; validation and logging decorators |
+| **Application** | Use cases as CQRS command/query handlers; validation, resilience, caching, and logging decorators |
 | **Infrastructure** | EF Core `DbContext`, migrations, domain event dispatcher, health checks, `DateTimeProvider` |
 | **WebApi** | Minimal API endpoints, global exception handler, problem-details mapping, Scalar UI |
 | **AppHost** | .NET Aspire orchestration host — wires services and resources for local development |
@@ -66,7 +68,9 @@ SharedKernel
 - **CQRS** — Commands and queries implemented via `ICommandHandler` / `IQueryHandler` with Scrutor decorator chaining
 - **Domain Events** — `NoteCreatedDomainEvent`, `NoteUpdatedDomainEvent`, `NoteDeletedDomainEvent` dispatched after `SaveChanges`
 - **Result / Railway Pattern** — `Result<T>` and `Error` replace exception-driven flow for domain outcomes
-- **Decorator Pipeline** — `ValidationDecorator` → `LoggingDecorator` → handler, registered transparently via Scrutor
+- **Decorator Pipeline** — `ValidationDecorator` → `ResilienceDecorator` → `CachingDecorator` → `LoggingDecorator` → handler, registered transparently via Scrutor
+- **Resilience** — Query handlers are wrapped in a named Polly pipeline (3 retries, exponential backoff, 10s timeout) for transient failures; commands are not retried to avoid re-running non-idempotent writes. The PostgreSQL and SQL Server providers also enable EF Core's connection-level retry-on-failure
+- **Hybrid Caching** — Queries implementing `ICachedQuery` (cache key, expiration, tags) are cached via `HybridCache`; Notes command handlers invalidate cached entries by tag on create/update/delete
 - **Value Objects** — `NoteTitle` and `NoteContent` enforce invariants at the type level
 - **OpenTelemetry Observability** — logs (bridge), distributed traces, and runtime metrics exported via OTLP; endpoint resolved from `OpenTelemetry:OtlpEndpoint` config or the `OTEL_EXPORTER_OTLP_ENDPOINT` env var (set automatically when running under Aspire)
 - **Correlation ID** — `RequestContextLoggingMiddleware` extracts or generates a `Correlation-Id` per request and enriches OTel spans and log scopes
@@ -79,7 +83,7 @@ This repo exists primarily as a template source, but it builds and runs as a sta
 
 ### Prerequisites
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/download)
+- [.NET 11 SDK](https://dotnet.microsoft.com/download)
 - SQL Server **or** PostgreSQL instance
 
 ### Configure the database
@@ -101,6 +105,11 @@ Open `clean-architecture.WebApi/appsettings.Development.json` and add your conne
 ```
 
 Set `"Provider"` to `"PostgreSql"` and supply a Postgres connection string to use that provider instead. Leave `OtlpEndpoint` empty to disable OTLP export when running standalone.
+
+SQL Server notes for EF Core 11:
+
+- Microsoft Entra ID sign-in needs the `Microsoft.Data.SqlClient.Extensions.Azure` package.
+- On SQL Server 2019 or older, add `sqlOptions.UseCompatibilityLevel(150)` to the `UseSqlServer` options. EF Core now targets SQL Server 2022 by default.
 
 ### Apply migrations
 
