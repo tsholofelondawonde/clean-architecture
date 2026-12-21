@@ -28,7 +28,7 @@ the CLI copies and tokenises the files in this repository — substituting proje
 | --- | --- |
 | Runtime | .NET 11 |
 | Web Framework | ASP.NET Core (Minimal APIs) |
-| ORM | Entity Framework Core 10 |
+| ORM | Entity Framework Core 11 |
 | Databases | SQL Server, PostgreSQL |
 | Validation | FluentValidation 12 |
 | Observability | OpenTelemetry (logs, traces, metrics via OTLP) |
@@ -105,6 +105,11 @@ Open `clean-architecture.WebApi/appsettings.Development.json` and add your conne
 ```
 
 Set `"Provider"` to `"PostgreSql"` and supply a Postgres connection string to use that provider instead. Leave `OtlpEndpoint` empty to disable OTLP export when running standalone.
+
+SQL Server notes for EF Core 11:
+
+- Microsoft Entra ID sign-in needs the `Microsoft.Data.SqlClient.Extensions.Azure` package.
+- On SQL Server 2019 or older, add `sqlOptions.UseCompatibilityLevel(150)` to the `UseSqlServer` options. EF Core now targets SQL Server 2022 by default.
 
 ### Apply migrations
 

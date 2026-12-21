@@ -6,13 +6,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <UserSecretsId>eaa863b2-b133-46c8-81c1-214a1f390c49</UserSecretsId>
-    <!-- NU1903: MessagePack vulnerability — transitive dep of Aspire.AppHost.Sdk, not directly referenced. -->
-    <NoWarn>$(NoWarn);NU1903</NoWarn>
+    <!-- ASPIRE010: the AppHost runs from NuGet packages, so the optional Aspire CLI bundle is not needed. -->
+    <NoWarn>$(NoWarn);ASPIRE010</NoWarn>
   </PropertyGroup>
-
-  <ItemGroup>
-    <PackageReference Include="MessagePack" />
-  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\clean-architecture.WebApi\clean-architecture.WebApi.csproj" />
