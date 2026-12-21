@@ -23,6 +23,23 @@ internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> log
         Exception exception,
         CancellationToken cancellationToken)
     {
+        // The request itself was invalid (for example malformed JSON), so this is not a server failure.
+        if (exception is BadHttpRequestException badRequest)
+        {
+            logger.LogWarning(badRequest, "Invalid request: {Message}", badRequest.Message);
+
+            await Results.Problem(
+                title: "Bad request",
+                detail: badRequest.Message,
+                statusCode: badRequest.StatusCode,
+                extensions: new Dictionary<string, object?>
+                {
+                    ["userMessage"] = "The request is invalid. Please check your input and try again."
+                }).ExecuteAsync(httpContext);
+
+            return true;
+        }
+
         logger.LogError(exception, "Unhandled exception occurred: {ExceptionType} - {Message}",
             exception.GetType().Name, exception.Message);
 

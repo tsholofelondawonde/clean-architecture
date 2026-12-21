@@ -24,6 +24,9 @@ builder.Services
 
 var app = builder.Build();
 
+// Must run first so GlobalExceptionHandler covers the whole pipeline.
+app.UseExceptionHandler();
+
 app.MapDefaultEndpoints();
 
 // Configure the HTTP request pipeline.
