@@ -124,3 +124,7 @@ dotnet_diagnostic.S125.severity = none
 
 [**/Migrations/*.cs]
 generated_code = true
+# S101: EF Core 11 names migration classes after the migration ID (for example
+#       _20261221192637_InitialCreate). The main migration file has no
+#       auto-generated header, so Sonar still checks it despite generated_code.
+dotnet_diagnostic.S101.severity = none
