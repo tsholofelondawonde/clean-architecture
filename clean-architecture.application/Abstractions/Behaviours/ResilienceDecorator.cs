@@ -30,6 +30,7 @@ internal static class ResilienceDecorator
     {
         /// <summary>
         /// Handles the query within a resilience pipeline, retrying on transient failures.
+        /// An exception that outlasts the retries is not converted to a result, so it is reported as a server error.
         /// </summary>
         /// <param name="query">The query to handle.</param>
         /// <param name="cancellationToken">A cancellation token.</param>
@@ -38,19 +39,9 @@ internal static class ResilienceDecorator
         {
             ResiliencePipeline pipeline = pipelineProvider.GetPipeline(QueryPipelineKey);
 
-            try
-            {
-                return await pipeline.ExecuteAsync(
-                    async token => await innerHandler.Handle(query, token),
-                    cancellationToken);
-            }
-            catch (Exception exception) when (exception is not OperationCanceledException)
-            {
-                return Result.Failure<TResponse>(
-                    Error.Failure(
-                        "Resilience.QueryFailed",
-                        $"The query {typeof(TQuery).Name} failed after retrying: {exception.Message}"));
-            }
+            return await pipeline.ExecuteAsync(
+                async token => await innerHandler.Handle(query, token),
+                cancellationToken);
         }
     }
 }
