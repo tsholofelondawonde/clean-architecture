@@ -26,7 +26,7 @@ the CLI copies and tokenises the files in this repository — substituting proje
 
 | Layer | Technology |
 | --- | --- |
-| Runtime | .NET 10 |
+| Runtime | .NET 11 |
 | Web Framework | ASP.NET Core (Minimal APIs) |
 | ORM | Entity Framework Core 10 |
 | Databases | SQL Server, PostgreSQL |
@@ -78,7 +78,7 @@ This repo exists primarily as a template source, but it builds and runs as a sta
 
 ### Prerequisites
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/download)
+- [.NET 11 SDK](https://dotnet.microsoft.com/download)
 - SQL Server **or** PostgreSQL instance
 
 ### Configure the database
