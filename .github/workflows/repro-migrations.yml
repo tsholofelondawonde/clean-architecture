@@ -1,0 +1,36 @@
+name: Repro migrations (temporary)
+
+on:
+  push:
+    branches: [fix/ef-migrations-next-steps]
+
+jobs:
+  repro:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        db: [postgres, sqlserver]
+    steps:
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.x'
+      - name: Install tools
+        run: |
+          dotnet tool install -g dotnet-ef --version '11.*'
+          dotnet tool install -g CleanArchitectureGenerator --version 3.0.0
+      - name: Scaffold
+        run: cleanarch new Repro -d ${{ matrix.db }} -o "$RUNNER_TEMP/out"
+      - name: Migrations add
+        continue-on-error: true
+        run: |
+          cd "$(dirname "$(find "$RUNNER_TEMP/out" -name '*.slnx' | head -1)")"
+          pwd; ls
+          dotnet ef migrations add InitialCreate --project Repro.Infrastructure --startup-project Repro.WebApi 2>&1 | tail -40
+      - name: Build after migration
+        continue-on-error: true
+        run: |
+          cd "$(dirname "$(find "$RUNNER_TEMP/out" -name '*.slnx' | head -1)")"
+          ls -la Repro.Infrastructure/Migrations || true
+          for f in Repro.Infrastructure/Migrations/*.cs; do echo "== $f"; head -25 "$f"; done
+          dotnet build 2>&1 | grep -E 'error|warning' | sort -u | head -60
