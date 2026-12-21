@@ -111,9 +111,12 @@ SQL Server notes for EF Core 11:
 - Microsoft Entra ID sign-in needs the `Microsoft.Data.SqlClient.Extensions.Azure` package.
 - On SQL Server 2019 or older, add `sqlOptions.UseCompatibilityLevel(150)` to the `UseSqlServer` options. EF Core now targets SQL Server 2022 by default.
 
-### Apply migrations
+### Create and apply migrations
+
+The template ships without migrations, because they're specific to the database provider. Create the first one for your provider, then apply it:
 
 ```bash
+dotnet ef migrations add InitialCreate --project clean-architecture.infrastructure --startup-project clean-architecture.WebApi
 dotnet ef database update --project clean-architecture.infrastructure --startup-project clean-architecture.WebApi
 ```
 
